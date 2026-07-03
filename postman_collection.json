@@ -1,0 +1,607 @@
+{
+	"info": {
+		"_postman_id": "8b5f3a1d-2f4c-4e8a-9d2b-5e6f7a8b9c0d",
+		"name": "Система администрирования предприятия - Тесты REST API",
+		"description": "Коллекция тестов Postman для проверки CRUD-операций, рекурсивного обхода сотрудников (CTE), защиты от циклов и каскадного удаления.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "1. Создание корневого подразделения (Завод «Самара»)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 201 Created\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"pm.test(\"Корректность структуры созданного отдела\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.id).to.be.a(\"number\");",
+							"    pm.expect(jsonData.name).to.eql(\"Завод «Самара»\");",
+							"    pm.expect(jsonData.parent_id).to.be.null;",
+							"    ",
+							"    // Сохраняем ID корневого отдела для последующих тестов",
+							"    pm.globals.set(\"root_dept_id\", jsonData.id);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Завод «Самара»\",\n    \"parent_id\": null\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/departments",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "2. Создание подчиненного подразделения (Производство)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 201 Created\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"pm.test(\"Проверка parent_id\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.name).to.eql(\"Производство\");",
+							"    pm.expect(jsonData.parent_id).to.eql(parseInt(pm.globals.get(\"root_dept_id\")));",
+							"    ",
+							"    pm.globals.set(\"prod_dept_id\", jsonData.id);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Производство\",\n    \"parent_id\": {{root_dept_id}}\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/departments",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "3. Создание подразделения (Сборочный цех)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 201 Created\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"pm.test(\"Сборочный цех создан\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.parent_id).to.eql(parseInt(pm.globals.get(\"prod_dept_id\")));",
+							"    pm.globals.set(\"assembly_dept_id\", jsonData.id);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Сборочный цех\",\n    \"parent_id\": {{prod_dept_id}}\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/departments",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "4. Создание подразделения (Участок сварки)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 201 Created\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"pm.test(\"Участок сварки создан\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.parent_id).to.eql(parseInt(pm.globals.get(\"assembly_dept_id\")));",
+							"    pm.globals.set(\"welding_dept_id\", jsonData.id);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Участок сварки\",\n    \"parent_id\": {{assembly_dept_id}}\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/departments",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "5. Добавление сотрудника (Директор на Завод)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 201 Created\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});",
+							"",
+							"pm.test(\"Проверка полей сотрудника\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.id).to.be.a(\"number\");",
+							"    pm.expect(jsonData.first_name).to.eql(\"Иван\");",
+							"    pm.expect(jsonData.last_name).to.eql(\"Петров\");",
+							"    pm.expect(jsonData.position).to.eql(\"Директор\");",
+							"    pm.expect(jsonData.department_id).to.eql(parseInt(pm.globals.get(\"root_dept_id\")));",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"first_name\": \"Иван\",\n    \"last_name\": \"Петров\",\n    \"position\": \"Директор\",\n    \"hire_year\": 2010,\n    \"department_id\": {{root_dept_id}}\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/employees",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"employees"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "6. Добавление сотрудника (Начальник производства)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 201 Created\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"first_name\": \"Алексей\",\n    \"last_name\": \"Сидоров\",\n    \"position\": \"Начальник производства\",\n    \"hire_year\": 2015,\n    \"department_id\": {{prod_dept_id}}\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/employees",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"employees"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "7. Добавление сотрудника (Сварщик на Участок сварки)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 201 Created\", function () {",
+							"    pm.response.to.have.status(201);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"first_name\": \"Дмитрий\",\n    \"last_name\": \"Новиков\",\n    \"position\": \"Сварщик 5-го разряда\",\n    \"hire_year\": 2020,\n    \"department_id\": {{welding_dept_id}}\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/employees",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"employees"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "8. Запрос сотрудников Завода напрямую (Без рекурсии)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 200 OK\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Возвращается только 1 прямой сотрудник\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.be.an(\"array\");",
+							"    pm.expect(jsonData.length).to.eql(1);",
+							"    pm.expect(jsonData[0].last_name).to.eql(\"Петров\");",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/departments/{{root_dept_id}}/employees",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments",
+						"{{root_dept_id}}",
+						"employees"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "9. Запрос сотрудников Завода рекурсивно (CTE)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 200 OK\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Возвращаются все 3 сотрудника ветки\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData).to.be.an(\"array\");",
+							"    pm.expect(jsonData.length).to.eql(3);",
+							"    ",
+							"    var lastNames = jsonData.map(e => e.last_name);",
+							"    pm.expect(lastNames).to.include(\"Петров\");",
+							"    pm.expect(lastNames).to.include(\"Сидоров\");",
+							"    pm.expect(lastNames).to.include(\"Новиков\");",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/departments/{{root_dept_id}}/employees/recursive",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments",
+						"{{root_dept_id}}",
+						"employees",
+						"recursive"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "10. Получение списка подразделений со счетчиками",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 200 OK\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"",
+							"pm.test(\"Счетчики сотрудников верны\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    var rootDept = jsonData.find(d => d.id === parseInt(pm.globals.get(\"root_dept_id\")));",
+							"    var prodDept = jsonData.find(d => d.id === parseInt(pm.globals.get(\"prod_dept_id\")));",
+							"    ",
+							"    pm.expect(rootDept.count_direct).to.eql(1);",
+							"    pm.expect(rootDept.count_total).to.eql(3);",
+							"    ",
+							"    pm.expect(prodDept.count_direct).to.eql(1);",
+							"    pm.expect(prodDept.count_total).to.eql(2);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/departments",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "11. Защита от циклов (Производство подчинить Участку сварки)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 409 Conflict\", function () {",
+							"    pm.response.to.have.status(409);",
+							"});",
+							"",
+							"pm.test(\"Проверка сообщения об ошибке\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.error).to.include(\"conflict\");",
+							"    pm.expect(jsonData.error).to.include(\"поддерева\");",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "PUT",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"name\": \"Производство\",\n    \"parent_id\": {{welding_dept_id}}\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/departments/{{prod_dept_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments",
+						"{{prod_dept_id}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "12. Валидация года приема (Год в будущем 2099)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 400 Bad Request\", function () {",
+							"    pm.response.to.have.status(400);",
+							"});",
+							"",
+							"pm.test(\"Сообщение о валидации года\", function () {",
+							"    var jsonData = pm.response.json();",
+							"    pm.expect(jsonData.error).to.include(\"invalid_input\");",
+							"    pm.expect(jsonData.error).to.include(\"текущий год\");",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n    \"first_name\": \"Ошибка\",\n    \"last_name\": \"Тестовая\",\n    \"position\": \"Инженер\",\n    \"hire_year\": 2099,\n    \"department_id\": {{root_dept_id}}\n}"
+				},
+				"url": {
+					"raw": "{{base_url}}/employees",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"employees"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "13. Каскадное удаление (Удаление Сборочного цеха)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 204 No Content\", function () {",
+							"    pm.response.to.have.status(204);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "DELETE",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/departments/{{assembly_dept_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments",
+						"{{assembly_dept_id}}"
+					]
+				}
+			},
+			"response": []
+		},
+		{
+			"name": "14. Проверка удаления Участка сварки (должен быть удален каскадно)",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"exec": [
+							"pm.test(\"Код ответа 404 Not Found\", function () {",
+							"    pm.response.to.have.status(404);",
+							"});"
+						],
+						"type": "text/javascript"
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [],
+				"url": {
+					"raw": "{{base_url}}/departments/{{welding_dept_id}}",
+					"host": [
+						"{{base_url}}"
+					],
+					"path": [
+						"departments",
+						"{{welding_dept_id}}"
+					]
+				}
+			},
+			"response": []
+		}
+	],
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://localhost:8080",
+			"type": "string"
+		}
+	]
+}
